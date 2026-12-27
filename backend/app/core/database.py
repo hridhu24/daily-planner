@@ -1,5 +1,7 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import sessionmaker
+
+from backend.app.models.base import Base
 from sqlalchemy import text
 
 from backend.app.core.config import settings
@@ -18,7 +20,6 @@ SessionLocal = sessionmaker(
     bind=engine,
 )
 
-Base = declarative_base()
 
 
 def get_db():
