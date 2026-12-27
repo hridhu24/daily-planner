@@ -1,18 +1,22 @@
+
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
-    CheckConstraint,
-    UniqueConstraint
+    UniqueConstraint,
 )
+from sqlalchemy.dialects.mysql import TINYINT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
 
@@ -27,7 +31,7 @@ class Habit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "habits"
 
     name: Mapped[str] = mapped_column(
-        String(150),
+        String(120),
         nullable=False,
     )
 
@@ -37,34 +41,35 @@ class Habit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     tracking_type: Mapped[str] = mapped_column(
-        String(30),
+        String(20),
         nullable=False,
     )
 
-    target_value: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 2),
+    data_source: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="manual",
+    )
+
+    category: Mapped[str | None] = mapped_column(
+        String(10),
         nullable=True,
     )
 
-    unit: Mapped[str | None] = mapped_column(
-        String(30),
-        nullable=True,
+    xp_amount: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=10,
     )
 
     icon: Mapped[str | None] = mapped_column(
-        String(50),
+        String(80),
         nullable=True,
     )
 
-    colour: Mapped[str | None] = mapped_column(
+    color: Mapped[str | None] = mapped_column(
         String(30),
         nullable=True,
-    )
-
-    reminder_enabled: Mapped[bool] = mapped_column(
-        Boolean,
-        nullable=False,
-        default=False,
     )
 
     start_date: Mapped[date] = mapped_column(
@@ -83,6 +88,11 @@ class Habit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=True,
     )
 
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     schedule_versions: Mapped[list["HabitScheduleVersion"]] = relationship(
         back_populates="habit",
         cascade="all, delete-orphan",
@@ -93,14 +103,54 @@ class Habit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="habit",
     )
 
+    __table_args__ = (
+        CheckConstraint(
+            "tracking_type IN "
+            "('boolean', 'count', 'duration', 'pages', 'distance', 'steps')",
+            name="valid_tracking_type",
+        ),
+        CheckConstraint(
+            "data_source IN ('manual', 'water', 'sleep', 'reading')",
+            name="valid_data_source",
+        ),
+        CheckConstraint(
+            "category IS NULL OR category IN ('Body', 'Mind', 'Life')",
+            name="valid_habit_category",
+        ),
+        CheckConstraint(
+            "end_date IS NULL OR end_date >= start_date",
+            name="valid_habit_date_range",
+        ),
+    )
 
-class HabitScheduleVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+
+class HabitScheduleVersion(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "habit_schedule_versions"
 
     habit_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("habits.id", ondelete="CASCADE"),
         nullable=False,
+    )
+
+    schedule_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    times_per_week: Mapped[int | None] = mapped_column(
+        TINYINT(unsigned=True),
+        nullable=True,
+    )
+
+    target_value: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 3),
+        nullable=True,
+    )
+
+    unit: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
     )
 
     effective_from: Mapped[date] = mapped_column(
@@ -111,6 +161,12 @@ class HabitScheduleVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     effective_to: Mapped[date | None] = mapped_column(
         Date,
         nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
     )
 
     habit: Mapped["Habit"] = relationship(
@@ -127,6 +183,36 @@ class HabitScheduleVersion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
     )
 
+    __table_args__ = (
+        CheckConstraint(
+            "schedule_type IN "
+            "('daily', 'selected_weekdays', 'custom', 'times_per_week')",
+            name="valid_schedule_type",
+        ),
+        CheckConstraint(
+            "(schedule_type = 'times_per_week' "
+            "AND times_per_week BETWEEN 1 AND 7) "
+            "OR "
+            "(schedule_type <> 'times_per_week' "
+            "AND times_per_week IS NULL)",
+            name="valid_times_per_week",
+        ),
+        CheckConstraint(
+            "target_value IS NULL OR target_value > 0",
+            name="positive_schedule_target",
+        ),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_to >= effective_from",
+            name="valid_schedule_date_range",
+        ),
+        Index(
+            "ix_habit_schedule_versions_habit_effective",
+            "habit_id",
+            "effective_from",
+            "effective_to",
+        ),
+    )
+
 
 class HabitScheduleDay(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "habit_schedule_days"
@@ -138,6 +224,7 @@ class HabitScheduleDay(UUIDPrimaryKeyMixin, Base):
     )
 
     weekday: Mapped[int] = mapped_column(
+        TINYINT(unsigned=True),
         nullable=False,
     )
 
@@ -152,7 +239,7 @@ class HabitScheduleDay(UUIDPrimaryKeyMixin, Base):
             name="uq_habit_schedule_day_version_weekday",
         ),
         CheckConstraint(
-            "weekday >= 0 AND weekday <= 6",
+            "weekday >= 1 AND weekday <= 7",
             name="valid_weekday",
         ),
     )
@@ -177,6 +264,12 @@ class HabitScheduleException(UUIDPrimaryKeyMixin, Base):
         nullable=False,
     )
 
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
     schedule_version: Mapped["HabitScheduleVersion"] = relationship(
         back_populates="exceptions",
     )
@@ -187,10 +280,18 @@ class HabitScheduleException(UUIDPrimaryKeyMixin, Base):
             "exception_date",
             name="uq_habit_schedule_exception_version_date",
         ),
+        CheckConstraint(
+            "exception_type IN ('skip', 'extra')",
+            name="valid_exception_type",
+        ),
+        Index(
+            "ix_habit_schedule_exceptions_date",
+            "exception_date",
+        ),
     )
 
 
-class HabitLog(UUIDPrimaryKeyMixin, Base):
+class HabitLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "habit_logs"
 
     habit_id: Mapped[uuid.UUID] = mapped_column(
@@ -199,13 +300,13 @@ class HabitLog(UUIDPrimaryKeyMixin, Base):
         nullable=False,
     )
 
-    log_date: Mapped[date] = mapped_column(
+    local_date: Mapped[date] = mapped_column(
         Date,
         nullable=False,
     )
 
     value: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 2),
+        Numeric(12, 3),
         nullable=True,
     )
 
@@ -215,14 +316,44 @@ class HabitLog(UUIDPrimaryKeyMixin, Base):
         default=False,
     )
 
+    boolean_completion_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+    )
+
+    idempotency_key: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
     habit: Mapped["Habit"] = relationship(
         back_populates="logs",
     )
 
     __table_args__ = (
-        Index(
-            "ix_habit_logs_habit_id_log_date",
+        UniqueConstraint(
             "habit_id",
-            "log_date",
+            "boolean_completion_date",
+            name="uq_habit_logs_boolean_completion",
+        ),
+        UniqueConstraint(
+            "idempotency_key",
+            name="uq_habit_logs_idempotency_key",
+        ),
+        CheckConstraint(
+            "boolean_completion_date IS NULL OR "
+            "(is_completed = TRUE AND boolean_completion_date = local_date)",
+            name="valid_boolean_completion_date",
+        ),
+        Index(
+            "ix_habit_logs_habit_id_local_date",
+            "habit_id",
+            "local_date",
         ),
     )

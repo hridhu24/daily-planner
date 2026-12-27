@@ -1,10 +1,10 @@
 from backend.app.models.owner import AppSettings, OwnerProfile
 from backend.app.models.habit import (
     Habit,
-    HabitLog,
+    HabitScheduleVersion,
     HabitScheduleDay,
     HabitScheduleException,
-    HabitScheduleVersion,
+    HabitLog,
 )
 
 __all__ = [
