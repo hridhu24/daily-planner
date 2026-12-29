@@ -1,7 +1,7 @@
+
 import { Navigate, type RouteObject } from 'react-router-dom'
+import AppLayout from '../components/layout/AppLayout'
 import NotFoundPage from './pages/NotFoundPage'
-
-
 
 export const routes: RouteObject[] = [
   {
@@ -9,40 +9,45 @@ export const routes: RouteObject[] = [
     element: <Navigate to="/dashboard" replace />,
   },
   {
-    path: '/dashboard',
-    lazy: async () => ({
-      Component: (await import('./pages/DashboardPage')).default,
-    }),
-  },
-  {
-    path: '/habits',
-    lazy: async () => ({
-      Component: (await import('./pages/HabitsPage')).default,
-    }),
-  },
-  {
-    path: '/calendar',
-    lazy: async () => ({
-      Component: (await import('./pages/CalendarPage')).default,
-    }),
-  },
-  {
-    path: '/goals',
-    lazy: async () => ({
-      Component: (await import('./pages/GoalsPage')).default,
-    }),
-  },
-  {
-    path: '/library',
-    lazy: async () => ({
-      Component: (await import('./pages/LibraryPage')).default,
-    }),
-  },
-  {
-    path: '/settings',
-    lazy: async () => ({
-      Component: (await import('./pages/SettingsPage')).default,
-    }),
+    element: <AppLayout />,
+    children: [
+      {
+        path: '/dashboard',
+        lazy: async () => ({
+          Component: (await import('./pages/DashboardPage')).default,
+        }),
+      },
+      {
+        path: '/habits',
+        lazy: async () => ({
+          Component: (await import('./pages/HabitsPage')).default,
+        }),
+      },
+      {
+        path: '/calendar',
+        lazy: async () => ({
+          Component: (await import('./pages/CalendarPage')).default,
+        }),
+      },
+      {
+        path: '/goals',
+        lazy: async () => ({
+          Component: (await import('./pages/GoalsPage')).default,
+        }),
+      },
+      {
+        path: '/library',
+        lazy: async () => ({
+          Component: (await import('./pages/LibraryPage')).default,
+        }),
+      },
+      {
+        path: '/settings',
+        lazy: async () => ({
+          Component: (await import('./pages/SettingsPage')).default,
+        }),
+      },
+    ],
   },
   {
     path: '*',
