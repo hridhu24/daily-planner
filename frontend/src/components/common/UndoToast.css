@@ -1,0 +1,65 @@
+
+.undo-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 120;
+  width: min(380px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-hover);
+}
+
+.undo-toast__content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 14px 16px;
+}
+
+.undo-toast__message {
+  flex: 1;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.undo-toast__action,
+.undo-toast__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.undo-toast__action {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.undo-toast__dismiss {
+  padding: 3px;
+  color: var(--color-text-secondary);
+}
+
+.undo-toast__action:focus-visible,
+.undo-toast__dismiss:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 3px;
+}
+
+.undo-toast__track {
+  height: 3px;
+  background: var(--color-background);
+}
+
+.undo-toast__progress {
+  height: 100%;
+  background: #B8D1B3;
+  transition: width 100ms linear;
+}

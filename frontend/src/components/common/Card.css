@@ -1,0 +1,44 @@
+
+.card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+}
+
+.card--default {
+  background: var(--color-surface);
+}
+
+.card--sage {
+  background: var(--color-sage);
+}
+
+.card--sky {
+  background: var(--color-sky-blue);
+}
+
+.card--lavender {
+  background: var(--color-lavender);
+}
+
+.card--peach {
+  background: var(--color-peach);
+}
+
+.card--butter {
+  background: var(--color-butter-yellow);
+}
+
+.card--padding-compact {
+  padding: var(--space-3);
+}
+
+.card--padding-default {
+  padding: var(--space-4);
+}
+
+.card--padding-comfortable {
+  padding: var(--space-5);
+}

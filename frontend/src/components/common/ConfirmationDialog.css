@@ -1,0 +1,16 @@
+
+.confirmation-dialog__message {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.confirmation-dialog__destructive {
+  background: #F0D8D2;
+  color: #85483F;
+}
+
+.confirmation-dialog__destructive:hover:not(:disabled) {
+  background: #EAC9C1;
+}

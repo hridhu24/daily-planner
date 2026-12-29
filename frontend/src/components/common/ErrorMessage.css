@@ -1,0 +1,23 @@
+
+.error-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid #E8C5BE;
+  border-radius: var(--radius-md);
+  background: #F8EAE6;
+  color: #85483F;
+}
+
+.error-message__title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.error-message__description {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
